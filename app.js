@@ -164,7 +164,7 @@
 
   // ── vistas ─────────────────────────────────────────────────────────────
   const VISTAS = {
-    inventario: ['Inventario', 'caja'], asignar: ['Asignar', 'mano'], ubicaciones: ['Almacenes y personas', 'mapa'], personal: ['Trabajadores', 'gente'],
+    inventario: ['Inventario', 'caja'], asignar: ['Asignar productos', 'mano'], ubicaciones: ['Almacenes y personas', 'mapa'], personal: ['Trabajadores', 'gente'],
     historial: ['Historial', 'reloj'], bajas: ['De baja', 'baja'], usuarios: ['Usuarios', 'llave'], ajustes: ['Ajustes', 'ajustes'],
   };
   function menu() {
@@ -183,7 +183,7 @@
         <div class="buscar">${ic('lupa')}<input id="q" type="search" placeholder="Buscar producto, serie o persona" aria-label="Buscar" autocomplete="off" value="${esc(E.q)}"><kbd>/</kbd></div>
         <button type="button" class="ibtn" data-act="recargar" aria-label="Actualizar" title="Actualizar">${ic('refrescar')}</button>
         <button type="button" class="ibtn" data-act="tema" aria-label="Cambiar tema claro u oscuro" title="Tema">${ic('luna')}</button>
-        ${puede('productos') ? `<button type="button" class="btn" data-act="alta" title="Ingresar productos a un almacén">${ic('mas')}<span>Registrar</span></button>` : ''}${puede('asignar') ? `<button type="button" class="btn pri" data-act="entregar" title="Dar productos disponibles a una persona">${ic('mano')}<span>Asignar</span></button>` : ''}</header>
+        ${puede('productos') ? `<button type="button" class="btn" data-act="alta" title="Ingresar productos a un almacén">${ic('mas')}<span>Registrar</span></button>` : ''}${puede('asignar') ? `<button type="button" class="btn pri" data-act="entregar" title="Dar productos disponibles a una persona">${ic('mano')}<span>Asignar productos</span></button>` : ''}</header>
       <main class="main" id="main" tabindex="-1"></main></div><div id="dock"></div>`;
   }
 
@@ -247,7 +247,7 @@
     if (!m.length) { d.innerHTML = ''; return; }
     const total = m.reduce((a, [, n]) => a + n, 0); const nota = $('#dnota') ? $('#dnota').value : '';
     d.innerHTML = `<div class="dock" role="region" aria-label="Por asignar"><div class="sels">${m.map(([p, n]) => pildora(p, n, 'asig')).join('')}</div>
-      <div class="dests"><input class="inp nota" id="dnota" placeholder="Nota (opcional)" aria-label="Nota" maxlength="300" value="${esc(nota)}"><span class="acts" style="flex-wrap:nowrap"><button type="button" class="btn ghost" data-act="nadaAsig">Limpiar</button><button type="button" class="btn pri" data-act="asignarYa" ${per ? '' : 'disabled'}>${per ? `Asignar ${total} a ${esc(corto(per.nombre))}` : 'Elija a quién'}</button></span></div></div>`;
+      <div class="dests"><input class="inp nota" id="dnota" placeholder="Nota (opcional)" aria-label="Nota" maxlength="300" value="${esc(nota)}"><span class="acts" style="flex-wrap:nowrap"><button type="button" class="btn ghost" data-act="nadaAsig">Limpiar</button><button type="button" class="btn pri" data-act="asignarYa" ${per ? '' : 'disabled'}>${per ? `Asignar ${total === 1 ? '1 producto' : `${total} productos`} a ${esc(corto(per.nombre))}` : 'Elija a quién'}</button></span></div></div>`;
   }
   // Píldora de algo marcado, con cantidad si no lleva serie.
   function pildora(p, n, de) {
@@ -261,7 +261,7 @@
       const filas = enLugar(l).filter((p) => coincide(p, q) || norm(l.nombre).includes(q)).sort((a, b) => cmp(a.sku, b.sku) || cmp(a.serie || '', b.serie || ''));
       if (q && !filas.length && !norm(l.nombre).includes(q)) return '';
       return `<section class="card sitio" data-soltar="${l.tipo}" data-nombre="${esc(l.nombre)}" aria-label="${esc(l.nombre)}"><div class="sitio-h">${icono}<div class="t"><b>${esc(l.nombre)}</b><small>${esc(sub)}${sub ? ' · ' : ''}${pl(suma(filas), 'unidad', 'unidades')}</small></div>
-        ${l.tipo === 'persona' && puede('asignar') ? `<button type="button" class="btn s" data-act="entregar" data-id="${esc(id)}">${ic('mano')}Asignar</button>` : ''}${l.tipo === 'persona' && puede('personal') ? `<button type="button" class="ibtn s" data-act="retirar" data-id="${esc(id)}" aria-label="Dar de baja a ${esc(l.nombre)}" title="Dar de baja al trabajador">${ic('baja')}</button>` : ''}${l.tipo === 'almacen' && puede('productos') ? `<button type="button" class="btn s" data-act="alta" data-almacen="${esc(l.nombre)}">${ic('mas')}Registrar</button>` : ''}</div>
+        ${l.tipo === 'persona' && puede('asignar') ? `<button type="button" class="btn s" data-act="entregar" data-id="${esc(id)}">${ic('mano')}Asignar productos</button>` : ''}${l.tipo === 'persona' && puede('personal') ? `<button type="button" class="ibtn s" data-act="retirar" data-id="${esc(id)}" aria-label="Dar de baja a ${esc(l.nombre)}" title="Dar de baja al trabajador">${ic('baja')}</button>` : ''}${l.tipo === 'almacen' && puede('productos') ? `<button type="button" class="btn s" data-act="alta" data-almacen="${esc(l.nombre)}">${ic('mas')}Registrar</button>` : ''}</div>
         ${filas.length ? `<div class="unis">${filas.map((p) => unidad(p, { donde: false, nombre: true, arrastra: true })).join('')}</div>` : vacio('', l.tipo === 'persona' ? 'No tiene nada asignado.' : 'Vacío.', '', 's')}</section>`;
     };
     const sin = activos().filter((p) => lugarDe(p).tipo === 'nada');
@@ -283,7 +283,7 @@
     const tiene = enLugar({ tipo: 'persona', nombre: p.nombre }); const edita = puede('personal'); const n = esc(p.nombre);
     return `<div class="fp ${E.per.has(p.id) ? 'marcada' : ''}">${marcable ? `<input type="checkbox" data-cambio="per" data-id="${esc(p.id)}" ${E.per.has(p.id) ? 'checked' : ''} aria-label="Marcar a ${n}">` : ''}${avatar(p.nombre)}
       <div class="t"><b>${n}</b><small>${esc([p.tipo, p.cargo, p.area].filter(Boolean).join(' · '))}</small>${retirado ? '' : `<div class="tags">${tiene.length ? tiene.map((x) => `<span class="pill gris" title="${esc(x.producto)}">${esc(x.serie || (cant(x) > 1 ? `${x.producto} ×${cant(x)}` : x.producto))}</span>`).join(' ') : '<span class="hint">Nada asignado</span>'}</div>`}</div>
-      <div class="acts">${retirado ? (edita ? `<button type="button" class="btn s" data-act="reingresar" data-id="${esc(p.id)}" aria-label="Volver a activar a ${n}">${ic('volver')}Volver a activar</button>${admin() ? `<button type="button" class="ibtn s" data-act="eliminarPersona" data-id="${esc(p.id)}" aria-label="Eliminar a ${n}" title="Eliminar para siempre">${ic('basura')}</button>` : ''}` : '') : `${puede('asignar') ? `<button type="button" class="btn s" data-act="entregar" data-id="${esc(p.id)}">${ic('mano')}Asignar</button>` : ''}${edita ? `<button type="button" class="btn s ghost" data-act="persona" data-id="${esc(p.id)}" aria-label="Editar a ${n}">Editar</button><button type="button" class="btn s danger" data-act="retirar" data-id="${esc(p.id)}" aria-label="Dar de baja a ${n}">Dar de baja</button>` : ''}`}</div></div>`;
+      <div class="acts">${retirado ? (edita ? `<button type="button" class="btn s" data-act="reingresar" data-id="${esc(p.id)}" aria-label="Volver a activar a ${n}">${ic('volver')}Volver a activar</button>${admin() ? `<button type="button" class="ibtn s" data-act="eliminarPersona" data-id="${esc(p.id)}" aria-label="Eliminar a ${n}" title="Eliminar para siempre">${ic('basura')}</button>` : ''}` : '') : `${puede('asignar') ? `<button type="button" class="btn s" data-act="entregar" data-id="${esc(p.id)}">${ic('mano')}Asignar productos</button>` : ''}${edita ? `<button type="button" class="btn s ghost" data-act="persona" data-id="${esc(p.id)}" aria-label="Editar a ${n}">Editar</button><button type="button" class="btn s danger" data-act="retirar" data-id="${esc(p.id)}" aria-label="Dar de baja a ${n}">Dar de baja</button>` : ''}`}</div></div>`;
   }
   const cajaRetirados = (l) => `<section class="card"><div class="card-h"><div><h2>Trabajadores de baja</h2><p>${l.length ? 'Ya no trabajan; se pueden volver a activar' : 'Nadie está de baja'}</p></div><div class="acts">${puede('personal') && E.vista === 'bajas' ? '<button type="button" class="btn danger" data-act="elegirBaja">Dar de baja a un trabajador</button>' : ''}</div></div>${l.map((p) => filaPersona(p, true, false)).join('')}</section>`;
 
@@ -463,7 +463,7 @@
     };
     const pone = (m) => { modo = m; $$('[data-modo]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.modo === m)); $('#bser').hidden = m !== 'serie'; $('#bcan').hidden = m === 'serie'; revisar(); };
     dialogo({
-      titulo: 'Registrar en almacén', sub: 'Ingresa productos. Para dárselos a alguien use «Asignar».', cls: 'w', ok: 'Registrar',
+      titulo: 'Registrar en almacén', sub: 'Ingresa productos. Para dárselos a alguien use «Asignar productos».', cls: 'w', ok: 'Registrar',
       cuerpo: `<div class="seg" role="group" aria-label="Cómo se controla"><button type="button" data-modo="serie" aria-pressed="true">Con serie · uno por uno</button><button type="button" data-modo="cant" aria-pressed="false">Por cantidad · sin serie</button></div>
         <div class="fields">${combo('producto', 'Producto', opProductos())}<span class="hint ok" id="hprod"></span></div>
         ${combo('categoria', 'Categoría', opCategorias(), { ph: 'Elija o escriba una nueva', max: 60 })}</div>

@@ -156,11 +156,11 @@ svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-widt
 .sitios{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:14px;align-items:start}
 .sitio{display:flex;flex-direction:column;transition:box-shadow var(--t-s),border-color var(--t-s)}
 .sitio.drop{border-color:var(--mark);box-shadow:0 0 0 3px color-mix(in srgb,var(--mark) 30%,transparent)}
-.sitio-h{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line-soft)}
+.sitio-h{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line-soft)}
 .sitio-h .ki{width:38px;height:38px;border-radius:var(--r-m);background:var(--ok-soft);color:var(--ok);display:grid;place-items:center;flex:none}
 .sitio-h .ki.nada{background:var(--auto-soft);color:var(--auto)}
 .sitio-h .av{width:38px;height:38px}
-.sitio-h div.t{min-width:0;flex:1}
+.sitio-h div.t{min-width:120px;flex:1}
 .sitio-h b{display:block;font-size:14.5px;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 .sitio-h small{color:var(--muted);font-size:12px}
 .sitio .unis{padding:14px 16px}
@@ -330,4 +330,8 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:po
   .modal-h{padding:16px 24px 4px}.modal-b{gap:10px;padding:6px 24px 10px}.modal-f{padding:10px 24px 12px}
   .modal .fields{gap:10px 16px}.modal .seg button{height:32px}.modal .inp:not(textarea){height:38px}.modal .cbb{height:36px}
   .modal textarea.inp{min-height:58px}.modal .dest{height:36px}
+}
+@media (max-width:1240px) and (min-width:901px){
+  .head{gap:8px}.head .btn{padding:0 14px}.crumb{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .buscar{flex:1 1 220px;min-width:180px}.buscar kbd{display:none}.buscar input{padding-right:14px}
 }
