@@ -165,7 +165,7 @@
   // ── vistas ─────────────────────────────────────────────────────────────
   const VISTAS = {
     inventario: ['Inventario', 'caja'], asignar: ['Asignar productos', 'mano'], ubicaciones: ['Almacenes y personas', 'mapa'], personal: ['Trabajadores', 'gente'],
-    historial: ['Historial', 'reloj'], bajas: ['De baja', 'baja'], usuarios: ['Usuarios', 'llave'], ajustes: ['Ajustes', 'ajustes'],
+    historial: ['Historial', 'reloj'], bajas: ['Dar de baja', 'baja'], usuarios: ['Usuarios', 'llave'], ajustes: ['Ajustes', 'ajustes'],
   };
   function menu() {
     const n = { inventario: suma(activos()), personal: personas().length, bajas: E.datos.productos.filter((p) => !activo(p)).length + retirados().length };
@@ -285,7 +285,7 @@
       <div class="t"><b>${n}</b><small>${esc([p.tipo, p.cargo, p.area].filter(Boolean).join(' · '))}</small>${retirado ? '' : `<div class="tags">${tiene.length ? tiene.map((x) => `<span class="pill gris" title="${esc(x.producto)}">${esc(x.serie || (cant(x) > 1 ? `${x.producto} ×${cant(x)}` : x.producto))}</span>`).join(' ') : '<span class="hint">Nada asignado</span>'}</div>`}</div>
       <div class="acts">${retirado ? (edita ? `<button type="button" class="btn s" data-act="reingresar" data-id="${esc(p.id)}" aria-label="Volver a activar a ${n}">${ic('volver')}Volver a activar</button>${admin() ? `<button type="button" class="ibtn s" data-act="eliminarPersona" data-id="${esc(p.id)}" aria-label="Eliminar a ${n}" title="Eliminar para siempre">${ic('basura')}</button>` : ''}` : '') : `${puede('asignar') ? `<button type="button" class="btn s" data-act="entregar" data-id="${esc(p.id)}">${ic('mano')}Asignar productos</button>` : ''}${edita ? `<button type="button" class="btn s ghost" data-act="persona" data-id="${esc(p.id)}" aria-label="Editar a ${n}">Editar</button><button type="button" class="btn s danger" data-act="retirar" data-id="${esc(p.id)}" aria-label="Dar de baja a ${n}">Dar de baja</button>` : ''}`}</div></div>`;
   }
-  const cajaRetirados = (l) => `<section class="card"><div class="card-h"><div><h2>Trabajadores de baja</h2><p>${l.length ? 'Ya no trabajan; se pueden volver a activar' : 'Nadie está de baja'}</p></div><div class="acts">${puede('personal') && E.vista === 'bajas' ? '<button type="button" class="btn danger" data-act="elegirBaja">Dar de baja a un trabajador</button>' : ''}</div></div>${l.map((p) => filaPersona(p, true, false)).join('')}</section>`;
+  const cajaRetirados = (l) => `<section class="card"><div class="card-h"><div><h2>Trabajadores dados de baja</h2><p>${l.length ? 'Ya no trabajan; se pueden volver a activar' : 'Nadie está de baja'}</p></div><div class="acts">${puede('personal') && E.vista === 'bajas' ? '<button type="button" class="btn danger" data-act="elegirBaja">' + ic('baja') + 'Dar de baja a un trabajador</button>' : ''}</div></div>${l.map((p) => filaPersona(p, true, false)).join('')}</section>`;
 
   function movimientos() {
     const m = E.datos.movimientos.map((x) => ({ ...x }));
@@ -302,7 +302,7 @@
 
   function vBajas() {
     const q = norm(E.q); const ret = retirados().filter((p) => !q || norm([p.nombre, p.cargo, p.area].join(' ')).includes(q)); const l = E.datos.productos.filter((p) => !activo(p) && coincide(p, q)).sort((a, b) => cmp(a.sku, b.sku));
-    return `${cajaRetirados(ret)}<section class="card"><div class="card-h"><div><h2>Productos de baja</h2><p>Para dar de baja un producto, márquelo en Inventario</p></div></div>${l.length ? `<div class="tw"><table class="g"><thead><tr><th>Producto</th><th>Serie</th><th>Cant.</th><th>Motivo</th><th></th></tr></thead><tbody>${l.map((p) => `<tr><td><b>${esc(p.producto)}</b> <small class="muted">${esc(p.sku)}</small></td><td class="mono">${esc(p.serie || '—')}</td><td class="mono">${cant(p)}</td><td class="muted">${esc(txt(p.observaciones).replace(/\(?LOTE-\d+\)?/g, ''))}</td><td class="fin">${puede('deshabilitados') ? `<button type="button" class="btn s" data-act="reactivar" data-id="${esc(p.id)}">${ic('volver')}Reactivar</button>` : ''}${admin() ? ` <button type="button" class="ibtn s" data-act="eliminar" data-id="${esc(p.id)}" aria-label="Eliminar definitivamente" title="Eliminar">${ic('basura')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : vacio('check', 'No hay productos de baja.')}</section>`;
+    return `<section class="card"><div class="card-h"><div><h2>Productos dados de baja</h2><p>${l.length ? 'Ya no cuentan en el inventario; se pueden reactivar' : 'Malogrados, perdidos o vendidos: salen del inventario'}</p></div><div class="acts">${puede('deshabilitados') ? `<button type="button" class="btn danger" data-act="bajaProductos">${ic('baja')}Dar de baja un producto</button>` : ''}</div></div>${l.length ? `<div class="tw"><table class="g"><thead><tr><th>Producto</th><th>Serie</th><th>Cant.</th><th>Motivo</th><th></th></tr></thead><tbody>${l.map((p) => `<tr><td><b>${esc(p.producto)}</b> <small class="muted">${esc(p.sku)}</small></td><td class="mono">${esc(p.serie || '—')}</td><td class="mono">${cant(p)}</td><td class="muted">${esc(txt(p.observaciones).replace(/\(?LOTE-\d+\)?/g, ''))}</td><td class="fin">${puede('deshabilitados') ? `<button type="button" class="btn s" data-act="reactivar" data-id="${esc(p.id)}">${ic('volver')}Reactivar</button>` : ''}${admin() ? ` <button type="button" class="ibtn s" data-act="eliminar" data-id="${esc(p.id)}" aria-label="Eliminar definitivamente" title="Eliminar">${ic('basura')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : vacio('', 'Ningún producto está dado de baja.', '', 's')}</section>${cajaRetirados(ret)}`;
   }
 
   function vAjustes() {
@@ -540,6 +540,36 @@
       async enviar(d) { await operar({ op: 'retirar', items: l.map((p) => ({ id: p.id })), destino: n ? leerDestino() : undefined, nota: d.nota }); l.forEach((p) => { E.per.delete(p.id); if (E.asig.per === p.id) E.asig.per = ''; }); toast(l.length === 1 ? `${corto(l[0].nombre)} quedó de baja.` : 'Quedaron de baja.'); },
     });
   }
+  // Dar de baja productos desde su apartado: se eligen de todo lo activo, con cantidad si no llevan serie.
+  const MOTIVOS = ['Malogrado', 'Perdido', 'Vendido', 'Obsoleto', 'Robado', 'Donado'];
+  function bajaProductos() {
+    const marca = new Map(); let q = '';
+    const pinta = () => {
+      const gs = porProducto(activos().filter((p) => !p._tmp && coincide(p, norm(q))));
+      $('#lib').innerHTML = gs.map((g) => `<div class="prod" style="padding:12px 4px"><div class="prod-t"><div class="prod-i">${ic(iconoDe(g))}</div><div><h3>${esc(g.producto)}</h3><div class="sub">${pl(suma(g.filas), 'unidad', 'unidades')}</div></div></div><div class="unis">${g.filas.map((p) => {
+        const on = marca.has(p.id); const serie = txt(p.serie); const l = lugarDe(p); const donde = l.tipo === 'persona' ? corto(l.nombre) : l.nombre;
+        return `<button type="button" class="uni ${l.tipo === 'nada' ? 'nada' : ''}" data-libre="${esc(p.id)}" aria-pressed="${on}" aria-label="${esc(`${p.producto} ${serie || `${cant(p)} unidades`}, ${l.nombre}`)}">${on ? `<span class="ub">${ic('check')}</span>` : l.tipo === 'persona' ? avatar(l.nombre) : `<span class="ub">${ic('caja')}</span>`}<span class="tx"><b class="${serie ? 'mono' : ''}">${esc(serie || donde)}</b>${serie ? `<small>${esc(donde)}</small>` : ''}</span>${serie ? '' : `<span class="x">×${cant(p)}</span>`}</button>${on && !serie && cant(p) > 1 ? `<span class="step"><button type="button" data-paso="-1" data-id="${esc(p.id)}" aria-label="Menos" ${marca.get(p.id) <= 1 ? 'disabled' : ''}>−</button><input readonly value="${marca.get(p.id)}" aria-label="Cantidad"><button type="button" data-paso="1" data-id="${esc(p.id)}" aria-label="Más" ${marca.get(p.id) >= cant(p) ? 'disabled' : ''}>+</button><button type="button" class="todas" data-paso="${cant(p)}" data-id="${esc(p.id)}" aria-label="Todas">/${cant(p)}</button></span>` : ''}`;
+      }).join('')}</div></div>`).join('') || vacio('', 'Nada coincide.', '', 's');
+      const n = [...marca.values()].reduce((a, b) => a + b, 0); $('#dok').disabled = !n; $('#dok').textContent = n ? `Dar de baja ${n}` : 'Dar de baja';
+    };
+    dialogo({
+      titulo: 'Dar de baja un producto', sub: 'Marque lo que sale del inventario. Después se puede reactivar.', cls: 'w', ok: 'Dar de baja', peligro: true,
+      cuerpo: `<div class="buscar" style="max-width:none;margin:0">${ic('lupa')}<input id="ql" placeholder="Buscar producto, serie o persona" aria-label="Buscar producto" autocomplete="off"></div><div id="lib" style="max-height:44vh;overflow:auto"></div>${combo('nota', 'Motivo', MOTIVOS.map((v) => ({ v })), { ph: 'Elija o escriba el motivo', max: 300, nuevo: false })}</div>`,
+      alAbrir() {
+        pinta(); $('#ql').oninput = (e) => { q = e.target.value; pinta(); };
+        $('#lib').onclick = (e) => {
+          const b = e.target.closest('[data-libre]'); const k = e.target.closest('[data-paso]');
+          if (b) { if (marca.has(b.dataset.libre)) marca.delete(b.dataset.libre); else marca.set(b.dataset.libre, 1); pinta(); }
+          if (k) { const p = prod(k.dataset.id); marca.set(p.id, Math.min(cant(p), Math.max(1, marca.get(p.id) + Number(k.dataset.paso)))); pinta(); }
+        };
+      },
+      async enviar(d) {
+        const items = [...marca].map(([id, cantidad]) => ({ id, cantidad })); if (!items.length) throw new Error('Marque al menos un producto.');
+        if (!txt(d.nota)) throw new Error('Elija o escriba el motivo.');
+        await operar({ op: 'baja', items, nota: d.nota }); const n = items.reduce((a, x) => a + x.cantidad, 0); toast(pl(n, 'unidad dada de baja.', 'unidades dadas de baja.'));
+      },
+    });
+  }
   function elegirBaja() {
     dialogo({
       titulo: '¿A quién da de baja?', cls: 'xs', ok: 'Continuar',
@@ -634,7 +664,7 @@
     },
     persona: (b) => abrirPersona(b.dataset.id),
     retirar: (b) => abrirRetiro(b.dataset.id),
-    elegirBaja,
+    elegirBaja, bajaProductos,
     reingresar: (b) => hacer({ op: 'reingresar', id: b.dataset.id }, 'Volvió a estar activo.'),
     eliminarPersona: (b) => { const p = E.datos.personal.find((x) => x.id === b.dataset.id); confirmar('Eliminar persona', `Se borra a <b>${esc(p.nombre)}</b> de la lista. No se puede deshacer.`, 'Eliminar', async () => { await operar({ op: 'eliminarPersona', id: p.id }); toast('Eliminada.'); }); },
     serie: (b) => { const p = prod(b.dataset.id); dialogo({ titulo: 'Serie del equipo', sub: esc(p.producto), cls: 'xs', cuerpo: `${campo('serie', 'Serie', p.serie, 'maxlength="60"')}<p class="hint">Vacía = pasa a controlarse por cantidad.</p>`, async enviar(d) { await operar({ op: 'serie', id: p.id, serie: d.serie }); E.sel.clear(); toast('Serie guardada.'); } }); },
@@ -651,7 +681,7 @@
         async enviar(d) { if (!txt(d.producto)) throw new Error('Escriba el producto.'); if (!gs.some((g) => norm(g.producto) === norm(d.producto)) && txt(d.categoria) && !E.datos.categorias.some((x) => norm(x.nombre) === norm(d.categoria))) await operar({ op: 'categoria', nombre: d.categoria }); await operar({ op: 'reclasificar', items: s.map(([p, n]) => ({ id: p.id, cantidad: n })), producto: d.producto, categoria: d.categoria }); E.sel.clear(); toast('Producto cambiado.'); },
       });
     },
-    baja: () => { const s = [...E.sel].map(([id, n]) => [prod(id), n]); dialogo({ titulo: 'Dar de baja', sub: 'Sale del inventario; se puede reactivar después.', cls: 'xs', ok: 'Dar de baja', peligro: true, cuerpo: `<div class="lista">${s.map(([p, n]) => `<div><b>${esc(p.producto)}</b><span class="acts mono">${esc(p.serie || `×${n}`)}</span></div>`).join('')}</div>${campo('nota', 'Motivo', '', 'maxlength="300"')}`, async enviar(d) { await operar({ op: 'baja', items: s.map(([p, n]) => ({ id: p.id, cantidad: n })), nota: d.nota }); E.sel.clear(); toast('Dado de baja.'); } }); },
+    baja: () => { const s = [...E.sel].map(([id, n]) => [prod(id), n]); dialogo({ titulo: 'Dar de baja', sub: 'Sale del inventario; se puede reactivar después.', cls: 'xs', ok: 'Dar de baja', peligro: true, cuerpo: `<div class="lista">${s.map(([p, n]) => `<div><b>${esc(p.producto)}</b><span class="acts mono">${esc(p.serie || `×${n}`)}</span></div>`).join('')}</div>${combo('nota', 'Motivo', MOTIVOS.map((v) => ({ v })), { ph: 'Elija o escriba el motivo', max: 300, nuevo: false })}</div>`, async enviar(d) { await operar({ op: 'baja', items: s.map(([p, n]) => ({ id: p.id, cantidad: n })), nota: d.nota }); E.sel.clear(); toast('Dado de baja.'); } }); },
     reactivar: (b) => { const p = prod(b.dataset.id); destinoD = almacenes()[0] ? `almacen|${almacenes()[0].nombre}` : ''; dialogo({ titulo: 'Reactivar', sub: `${esc(p.producto)} ${esc(p.serie || '')}`, cls: 'xs', ok: 'Reactivar', cuerpo: grupoDestinos({ pers: false, t: 'Vuelve a' }), async enviar() { await operar({ op: 'reactivar', items: [{ id: p.id }], destino: leerDestino() }); toast('Reactivado.'); } }); },
     eliminar: (b) => { const p = prod(b.dataset.id); confirmar('Eliminar para siempre', `Se borra <b>${esc(p.producto)} ${esc(p.serie || '')}</b>. No se puede deshacer.`, 'Eliminar', async () => { await operar({ op: 'eliminar', items: [{ id: p.id }] }); toast('Eliminado.'); }); },
     almacen: (b) => { const a = E.datos.almacenes.find((x) => x.id === b.dataset.id) || {}; dialogo({ titulo: a.id ? 'Editar almacén' : 'Nuevo almacén', cls: 'xs', cuerpo: `${campo('nombre', 'Nombre', a.nombre, 'maxlength="60"')}${campo('descripcion', 'Descripción (opcional)', a.descripcion, 'maxlength="200"')}`, async enviar(d) { await operar({ op: 'almacen', id: a.id, ...d }); toast('Almacén guardado.'); } }); },
