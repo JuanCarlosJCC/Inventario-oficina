@@ -1,7 +1,10 @@
 'use strict';
-// Servidor LOCAL de pruebas: sirve index.html y /api/* con un Airtable simulado y
-// datos de mentira. Aplica las mismas cabeceras que vercel.json. No se despliega.
-//   node test/dev-server.js        (puerto 4173)
+// Servidor LOCAL de pruebas: sirve la página y /api/* con un Airtable simulado.
+// Aplica las mismas cabeceras que vercel.json. No se despliega ni toca datos reales.
+//   node test/dev-server.js                 (puerto 4173)
+//   SEED_FILE=ruta.json  -> datos de partida { productos, personal, almacenes, categorias, cargos, roles }
+//   DEMO=1                -> entra solo, sin pedir clave (solo en esta copia local)
+//   LATENCIA=250         -> milisegundos por llamada, para parecerse a Airtable
 
 const http = require('http');
 const fs = require('fs');
@@ -9,39 +12,46 @@ const path = require('path');
 const { setup, PRODUCTOS } = require('./helpers');
 
 const root = path.join(__dirname, '..');
-const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
-const globalHeaders = vercel.headers[0].headers;
+const globalHeaders = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8')).headers[0].headers;
+const ESTATICOS = { '/': ['index.html', 'text/html'], '/index.html': ['index.html', 'text/html'], '/app.css': ['app.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'] };
+
+const EJEMPLO = {
+  personal: [{ nombre: 'Persona Uno', cargo: 'ANALISTA' }, { nombre: 'Persona Dos', cargo: 'ANALISTA' }],
+  almacenes: [{ nombre: 'Armario' }, { nombre: 'Almacén' }],
+  categorias: [{ nombre: 'Laptops' }, { nombre: 'Mouse' }],
+  cargos: [{ nombre: 'ANALISTA' }],
+  roles: [{ nombre: 'OPERADOR' }, { nombre: 'ADMINISTRADOR' }],
+  productos: [
+    { sku: 'PROD-001', categoria: 'Laptops', producto: 'Laptop', serie: 'L-1', cantidad: 1, activo: true, almacen: 'Armario' },
+    { sku: 'PROD-002', categoria: 'Mouse', producto: 'Mouse', cantidad: 5, activo: true, almacen: 'Almacén' },
+  ],
+};
 
 (async () => {
-  const t = await setup();
-  await t.addUser('andy', 'andy-clave-123', { nombre: 'Andy Vilca', rol: 'ADMIN_PRINCIPAL' }); // texto plano heredado
-  await t.addUser('operador', 'operador-123', { hashed: true, nombre: 'Operador Prueba', rol: 'OPERADOR', permisos: { personal: true } });
-  const seed = (table, fields) => { const id = 'rec' + Math.random().toString(36).slice(2, 16).padEnd(14, '0').slice(0, 14); t.db[table].set(id, { id, fields }); return id; };
-  ['OPERADOR', 'ADMINISTRADOR', 'ADMIN_PRINCIPAL'].forEach((n) => seed('roles', { nombre: n }));
-  seed('categorias', { nombre: 'Equipos' }); seed('cargos', { nombre: 'Analista' }); seed('series', { nombre: 'SN-A' });
-  seed('personal', { nombre: 'Persona de Prueba', cargo: 'Analista' });
-  seed(PRODUCTOS, { sku: 'EQ-001', categoria: 'Equipos', producto: 'Mouse', cantidad: 5, activo: true });
+  const t = await setup({ latencia: Number(process.env.LATENCIA || 0) });
+  const andy = await t.addUser('andy', 'andy-clave-123', { hashed: true, nombre: 'Andy Vilca', rol: 'ADMIN_PRINCIPAL' });
+  await t.addUser('operador', 'operador-123', { hashed: true, nombre: 'Operador Prueba', rol: 'OPERADOR', permisos: { asignar: true } });
+  const datos = process.env.SEED_FILE ? JSON.parse(fs.readFileSync(process.env.SEED_FILE, 'utf8')) : EJEMPLO;
+  let n = 0;
+  Object.entries(datos).forEach(([tabla, filas]) => filas.forEach((fields) => {
+    const id = `rec${String(++n).padStart(14, '0')}`;
+    t.db[tabla === 'productos' ? PRODUCTOS : tabla].set(id, { id, fields });
+  }));
 
   const port = Number(process.env.PORT || 4173);
-  const server = http.createServer((req, res) => {
-    const url = new URL(req.url, 'http://x');
-    if (url.pathname.startsWith('/api/')) {
-      const name = url.pathname.replace(/^\/api\//, '');
-      let handler;
-      try { handler = require(path.join(root, 'api', `${name}.js`)); } catch (e) { res.statusCode = 404; return res.end('{}'); }
-      return handler(req, res);
-    }
-    for (const h of globalHeaders) res.setHeader(h.key, h.value);
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(fs.readFileSync(path.join(root, 'index.html')));
-  });
-  server.listen(port, '127.0.0.1', () => console.log(`LISTO http://127.0.0.1:${port}`));
-  process.on('SIGTERM', () => { server.close(); t.close(); process.exit(0); });
-  global.__db = t.db; global.__calls = t.mock.calls;
-  // Para inspección desde las pruebas del navegador:
   http.createServer((req, res) => {
-    res.setHeader('Content-Type', 'application/json');
-    const u = [...t.db.usuarios.values()].map((r) => ({ username: r.fields.username, hashed: String(r.fields.password).startsWith('scrypt$') }));
-    res.end(JSON.stringify({ usuarios: u, llamadasAirtable: t.mock.calls.length }));
-  }).listen(port + 1, '127.0.0.1');
+    const ruta = new URL(req.url, 'http://x').pathname;
+    if (ruta.startsWith('/api/')) {
+      const name = ruta.replace(/^\/api\//, '');
+      if (!/^[a-z]+$/.test(name) || !fs.existsSync(path.join(root, 'api', `${name}.js`))) { res.statusCode = 404; return res.end('{}'); }
+      return require(path.join(root, 'api', `${name}.js`))(req, res);
+    }
+    const e = ESTATICOS[ruta];
+    if (!e) { res.statusCode = 404; return res.end(); }
+    for (const h of globalHeaders) res.setHeader(h.key, h.value);
+    if (process.env.DEMO && e[0] === 'index.html') res.setHeader('Set-Cookie', t.S.sessionCookie(t.S.signSession(andy.id)));
+    res.setHeader('Content-Type', `${e[1]}; charset=utf-8`);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.end(fs.readFileSync(path.join(root, e[0])));
+  }).listen(port, '127.0.0.1', () => console.log(`LISTO http://127.0.0.1:${port}`));
 })();

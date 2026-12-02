@@ -5,6 +5,6 @@
   "description": "SICI - Control de inventario de oficina (inicio de sesión y datos en el servidor)",
   "engines": { "node": ">=20" },
   "scripts": {
-    "test": "node --test test/seguridad.test.js"
+    "test": "node --test test/seguridad.test.js test/inventario.test.js"
   }
 }

@@ -13,14 +13,17 @@ const rid = () => 'rec' + crypto.randomBytes(10).toString('hex').slice(0, 14);
 
 function newDb() {
   const t = () => new Map();
-  return { usuarios: t(), personal: t(), series: t(), categorias: t(), cargos: t(), roles: t(), [PRODUCTOS]: t() };
+  return { usuarios: t(), personal: t(), series: t(), categorias: t(), cargos: t(), roles: t(), almacenes: t(), movimientos: t(), [PRODUCTOS]: t() };
 }
 
-function startMockAirtable(db, { pageSize = 100 } = {}) {
-  const calls = [];
+function startMockAirtable(db, { pageSize = 100, latencia = 0 } = {}) {
+  const calls = []; const fallar = {};
+  // Airtable no devuelve campos vacíos ni casillas desmarcadas.
+  const limpia = (f) => Object.fromEntries(Object.entries(f || {}).filter(([, v]) => v !== null && v !== '' && v !== false && v !== undefined));
   const server = http.createServer(async (req, res) => {
     const send = (status, obj) => { res.statusCode = status; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
     if (req.headers.authorization !== `Bearer ${PAT}`) return send(401, { error: 'AUTHENTICATION_REQUIRED' });
+    if (latencia) await new Promise((r) => setTimeout(r, latencia));
     const url = new URL(req.url, 'http://x');
     const m = url.pathname.match(/^\/v0\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/);
     if (!m || m[1] !== BASE) return send(404, { error: 'NOT_FOUND' });
@@ -41,6 +44,10 @@ function startMockAirtable(db, { pageSize = 100 } = {}) {
         const want = f[2].replace(/\\(.)/g, '$1');
         list = list.filter((r) => r.fields[f[1]] === want);
       }
+      const orden = url.searchParams.get('sort[0][field]');
+      if (orden) list.sort((a, b) => String(b.fields[orden] || '').localeCompare(String(a.fields[orden] || '')));
+      const max = Number(url.searchParams.get('maxRecords') || 0);
+      if (max) list = list.slice(0, max);
       const start = Number(url.searchParams.get('offset') || 0);
       const page = list.slice(start, start + pageSize);
       const out = { records: page };
@@ -48,6 +55,23 @@ function startMockAirtable(db, { pageSize = 100 } = {}) {
       return send(200, out);
     }
     if (req.method === 'GET') return rows.has(id) ? send(200, rows.get(id)) : send(404, { error: 'NOT_FOUND' });
+    // Escrituras en bloque (máximo 10, todo o nada), como el Airtable real.
+    if (fallar.si && fallar.si(req.method, table)) return send(422, { error: 'UNKNOWN_FIELD_NAME' });
+    if (!id && Array.isArray(json.records)) {
+      if (json.records.length > 10) return send(422, { error: 'TOO_MANY' });
+      if (req.method === 'POST') {
+        const out = json.records.map((x) => { const r = { id: rid(), fields: limpia(x.fields) }; rows.set(r.id, r); return r; });
+        return send(200, { records: out });
+      }
+      if (json.records.some((x) => !rows.has(x.id))) return send(404, { error: 'NOT_FOUND' });
+      return send(200, { records: json.records.map((x) => { const r = rows.get(x.id); r.fields = limpia({ ...r.fields, ...x.fields }); return r; }) });
+    }
+    if (req.method === 'DELETE' && !id) {
+      const lista = url.searchParams.getAll('records[]');
+      if (!lista.length || lista.length > 10 || lista.some((x) => !rows.has(x))) return send(422, { error: 'INVALID' });
+      lista.forEach((x) => rows.delete(x));
+      return send(200, { records: lista.map((x) => ({ id: x, deleted: true })) });
+    }
     if (req.method === 'POST') { const r = { id: rid(), fields: json.fields || {} }; rows.set(r.id, r); return send(200, r); }
     if (req.method === 'PATCH') {
       if (!rows.has(id)) return send(404, { error: 'NOT_FOUND' });
@@ -59,7 +83,7 @@ function startMockAirtable(db, { pageSize = 100 } = {}) {
     }
     return send(405, {});
   });
-  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, calls, url: `http://127.0.0.1:${server.address().port}/v0` })));
+  return new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve({ server, calls, fallar, url: `http://127.0.0.1:${server.address().port}/v0` })));
 }
 
 function startApp() {
@@ -108,7 +132,7 @@ async function setup(opts) {
     return { ...r, cookie: set ? set.split(';')[0] : null };
   };
 
-  const close = () => { mock.server.close(); app.server.close(); };
+  const close = () => { mock.server.closeAllConnections(); app.server.closeAllConnections(); mock.server.close(); app.server.close(); };
   return { db, mock, addUser, call, login, close, S, A, PAT, PRODUCTOS };
 }
 

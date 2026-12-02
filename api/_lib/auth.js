@@ -17,6 +17,8 @@ const TABLAS = {
   categorias: { escribe: ['productos'] },
   cargos: { escribe: ['personal'] },
   roles: { escribe: 'admin' },
+  almacenes: { escribe: ['productos'] },
+  movimientos: { escribe: [] }, // el historial solo lo escribe el servidor (api/operar)
 };
 
 const RECORD_ID = /^rec[A-Za-z0-9]{14}$/;
