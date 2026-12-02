@@ -74,7 +74,7 @@
     let data = null; try { data = await res.json(); } catch (e) { /* vacío */ }
     if (!res.ok) {
       const err = new Error((data && data.error) || 'No se pudo completar. Intente de nuevo.'); err.status = res.status;
-      if (res.status === 401 && E.user && !url.startsWith('/api/login')) { E.user = null; E.datos = null; E.sel.clear(); E.asig.marca.clear(); E.asig.per = ''; cerrarDialogo(); pintar(); }
+      if (res.status === 401 && E.user && !url.startsWith('/api/login')) { E.user = null; E.datos = null; E.sel.clear(); E.asig.marca.clear(); E.asig.per = ''; cerrarDialogo(); pintar(); errorLogin('Su sesión terminó. Ingrese de nuevo.'); }
       throw err;
     }
     return data;
@@ -356,9 +356,17 @@
     $('#raiz').innerHTML = armazon(); pintarMain(true);
   }
   function login() {
-    return `<div class="login"><div class="login-a"><div class="logo" style="background:rgba(255,255,255,.14)">${ic('caja')}</div><div><h1>Todo en su sitio.</h1><p>SICI sabe qué hay en la oficina, en qué almacén está y quién lo tiene.</p></div><small>Cordero y Asociados</small></div>
-      <div class="login-b"><form id="flogin"><div><h2>Ingresar a SICI</h2><p class="muted">Inventario de oficina</p></div><div class="f"><label for="u">Usuario</label><input class="inp" id="u" name="u" autocomplete="username" required></div><div class="f"><label for="p">Contraseña</label><input class="inp" id="p" name="p" type="password" autocomplete="current-password" required></div><p class="hint bad" id="elogin" role="alert"></p><button class="btn pri" type="submit">Ingresar</button></form></div></div>`;
+    const punto = (icono, t, d) => `<li><span>${ic(icono)}</span><div><b>${t}</b><small>${d}</small></div></li>`;
+    return `<div class="login"><div class="login-a"><div class="lmarca"><div class="logo">${ic('caja')}</div><div><b>SICI</b><small>Inventario de oficina</small></div></div>
+        <div><h1>Cada equipo, en su sitio.</h1><ul>${punto('mapa', 'Almacenes', 'Qué hay y dónde está guardado')}${punto('mano', 'Asignaciones', 'Quién tiene cada equipo')}${punto('reloj', 'Historial', 'Quién lo movió y cuándo')}</ul></div><small class="lpie">Cordero y Asociados</small></div>
+      <div class="login-b"><form id="flogin"><div class="lmarca chica"><div class="logo">${ic('caja')}</div><div><b>SICI</b><small>Inventario de oficina</small></div></div>
+        <div><h2>Ingresar</h2><p class="muted">Use su usuario de la oficina</p></div>
+        <div class="f"><label for="u">Usuario</label><input class="inp" id="u" name="u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" required></div>
+        <div class="f"><label for="p">Contraseña</label><div class="cb"><input class="inp" id="p" name="p" type="password" autocomplete="current-password" maxlength="200" required><button type="button" class="ojo" data-act="verClave" aria-pressed="false" aria-controls="p">Ver</button></div><span class="hint" id="mayus" hidden>Bloq Mayús está activado</span></div>
+        <div class="note bad" id="elogin" role="alert" hidden></div><button class="btn pri" type="submit">Ingresar</button>
+        <p class="hint">¿No puede entrar? Pida al administrador que revise su usuario.</p></form></div></div>`;
   }
+  function errorLogin(t) { const e = $('#elogin'); if (e) { e.textContent = t; e.hidden = !t; } }
   function toast(t, { mal = false, accion = null, texto = 'Deshacer' } = {}) {
     const d = document.createElement('div'); d.className = `toast ${mal ? 'bad' : ''}`; const s = document.createElement('span'); s.textContent = t; d.append(s);
     if (accion) { const b = document.createElement('button'); b.type = 'button'; b.textContent = texto; b.onclick = () => { d.remove(); accion(); }; d.append(b); }
@@ -599,6 +607,7 @@
   const enfoca = (act, id) => { const n = $(`#main [data-act="${act}"][data-id="${CSS.escape(id)}"]`); if (n) n.focus({ preventScroll: true }); };
   const ACC = {
     ir: (b) => ir(b.dataset.v),
+    verClave: (b) => { const p = $('#p'); const ver = p.type === 'password'; p.type = ver ? 'text' : 'password'; b.textContent = ver ? 'Ocultar' : 'Ver'; b.setAttribute('aria-pressed', ver); p.focus(); },
     menu: () => $('#app').classList.toggle('menu'),
     tema: () => { const n = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = n; guardado.set('sici_tema', n); },
     recargar: async () => { await recargar(); toast('Actualizado.'); },
@@ -666,9 +675,9 @@
     e.preventDefault();
     if (e.target.id === 'fd') { enviarDialogo(); return; }
     if (e.target.id === 'flogin') {
-      const b = $('button', e.target); const f = new FormData(e.target); b.disabled = true; b.textContent = 'Ingresando…'; $('#elogin').textContent = '';
+      const b = $('[type=submit]', e.target); const f = new FormData(e.target); b.disabled = true; b.textContent = 'Ingresando…'; errorLogin('');
       try { await api('/api/login', { method: 'POST', body: JSON.stringify({ username: f.get('u'), password: f.get('p') }) }); await cargar(); pintar(); }
-      catch (x) { if ($('#elogin')) $('#elogin').textContent = x.message; if (b.isConnected) { b.disabled = false; b.textContent = 'Ingresar'; } }
+      catch (x) { errorLogin(x.message); if ($('#p')) $('#p').select(); if (b.isConnected) { b.disabled = false; b.textContent = 'Ingresar'; } }
     }
   });
   let reloj;
@@ -681,6 +690,7 @@
     if (e.target.id === 'csv' && e.target.files[0]) { importar(e.target.files[0]).catch((x) => toast(x.message, { mal: true })); e.target.value = ''; }
   });
   document.addEventListener('keydown', (e) => {
+    if (e.target.id === 'p' && $('#mayus') && e.getModifierState) $('#mayus').hidden = !e.getModifierState('CapsLock');
     const escribe = /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName);
     if (e.key === 'Escape') { if (D) cerrarDialogo(); else if (E.sel.size || E.asig.marca.size) { E.sel.clear(); E.asig.marca.clear(); pintarMain(); } return; }
     if (D) {
@@ -704,5 +714,5 @@
   document.documentElement.dataset.theme = guardado.get('sici_tema') || 'light';
   const h = location.hash.slice(1); if (VISTAS[h] && h !== 'usuarios') E.vista = h;
   $('#raiz').innerHTML = '<div class="main" style="max-width:1100px;margin:40px auto"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>';
-  cargar().then(pintar).catch((e) => { pintar(); if (e.status !== 401 && $('#elogin')) $('#elogin').textContent = e.message; });
+  cargar().then(pintar).catch((e) => { pintar(); if (e.status !== 401) errorLogin(e.message); });
 })();

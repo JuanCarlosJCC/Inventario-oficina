@@ -278,14 +278,23 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:po
 
 /* ingreso */
 .login{min-height:100dvh;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
-.login-a{background:var(--hero);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
-.login-a::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(142,166,255,.3),transparent 70%)}
-.login-a h1{font-size:44px;line-height:1.08;letter-spacing:-.02em;font-weight:700;max-width:12ch}
-.login-a p{opacity:.8;max-width:40ch;margin-top:14px;font-size:15px}
+.login-a{background:var(--hero);color:#fff;padding:48px 56px;display:flex;flex-direction:column;justify-content:space-between;gap:32px;position:relative;overflow:hidden}
+.login-a::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(142,166,255,.3),transparent 70%);pointer-events:none}
+.lmarca{display:flex;align-items:center;gap:12px}
+.lmarca b{display:block;font-size:18px;letter-spacing:.06em;line-height:1.15}.lmarca small{display:block;font-size:12px;opacity:.8}
+.login-a .logo{background:rgba(255,255,255,.14)}.lmarca.chica{display:none}
+.login-a h1{font-size:clamp(32px,3.6vw,48px);line-height:1.08;letter-spacing:-.02em;font-weight:700;max-width:12ch}
+.login-a ul{list-style:none;margin:32px 0 0;padding:0;display:flex;flex-direction:column;gap:18px}
+.login-a li{display:flex;gap:14px;align-items:center}
+.login-a li>span{width:44px;height:44px;border-radius:var(--r-m);background:rgba(255,255,255,.12);display:grid;place-items:center;flex:none}
+.login-a li b{display:block;font-size:14.5px;line-height:1.3}.login-a li small,.lpie{font-size:13px;opacity:.8}
 .login-b{display:grid;place-items:center;padding:24px;background:var(--surface)}
-.login-b form{width:min(360px,100%);display:flex;flex-direction:column;gap:16px}
-.login-b h2{font-size:24px;letter-spacing:-.015em}
-.login-b .btn{height:46px;font-size:14px}
+.login-b form{width:min(380px,100%);display:flex;flex-direction:column;gap:18px}
+.login-b h2{font-size:28px;letter-spacing:-.02em;line-height:1.2}
+.login-b .inp{height:48px;font-size:15px}.login-b .cb .inp{padding-right:78px}
+.ojo{position:absolute;right:6px;top:6px;height:36px;padding:0 12px;border:0;border-radius:var(--r-s);background:none;color:var(--accent);font-weight:600;font-size:13px;cursor:pointer}
+.ojo:hover{background:var(--blue-softer)}
+.login-b .btn{height:48px;font-size:15px}
 .sk{background:linear-gradient(90deg,var(--s2) 25%,var(--s3) 37%,var(--s2) 63%);background-size:400% 100%;animation:sk 1.3s infinite;border-radius:var(--r-l);height:84px}
 @keyframes sk{from{background-position:100% 50%}to{background-position:0 50%}}
 
@@ -310,7 +319,7 @@ input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:po
   .modal-b{padding:8px 16px 14px}.modal-h{padding:18px 16px 8px}.modal-f{padding:12px 16px 16px}.veil{padding:12px 8px}.modal{max-height:94vh}
   .fields,.permisos{grid-template-columns:minmax(0,1fr)}
   .sitios{grid-template-columns:minmax(0,1fr)}
-  .login{grid-template-columns:minmax(0,1fr)}.login-a{display:none}
+  .login{grid-template-columns:minmax(0,1fr)}.login-a{display:none}.lmarca.chica{display:flex;color:var(--blue)}
   .uni,.btn.s,.fchip{min-height:44px}
   .ibtn.s{width:44px;height:44px}
 }
