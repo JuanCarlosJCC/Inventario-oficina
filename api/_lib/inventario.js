@@ -145,7 +145,7 @@ class Plan {
     const antes = unidades(r.f); const c = entero(cantidad, 0, 100000, 'Cantidad');
     if (c === antes) return;
     if (c === 0) this.borrar(r); else this.poner(r, { cantidad: c });
-    this.mov('AJUSTE', r.f, c - antes, sitio(r.f), sitio(r.f), nota || `De ${antes} a ${c}`);
+    this.mov('AJUSTE', r.f, Math.abs(c - antes), sitio(r.f), sitio(r.f), `De ${antes} a ${c}${texto(nota) ? `: ${texto(nota, 250)}` : ''}`);
   }
 
   // Cambia (o quita) la serie de una unidad.
